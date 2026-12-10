@@ -1,0 +1,196 @@
+Q1. Launch MLflow tracking server & also Configure the MLflow Tracking Client.
+Aim
+To launch an MLflow Tracking Server and configure the MLflow Tracking Client to communicate with the server.
+Step 1: Create Project Folder
+Create a folder named MLflow_Project and open it in VS Code.
+Step 2: Create Virtual Environment
+Open terminal and execute:
+python -m venv venv
+
+
+Activate virtual environment:
+venv\Scripts\activate
+
+
+Step 3: Install MLflow
+pip install mlflow
+
+
+Step 4: Launch MLflow Tracking Server
+Execute:
+mlflow server --host 127.0.0.1 --port 5000
+
+
+Keep this terminal running.
+Step 5: Open MLflow UI
+Open browser and visit:
+
+http://127.0.0.1:5000
+Step 6: Configure MLflow Tracking Client
+Create a Python file named tracking_client.py.
+import mlflowmlflow.set_tracking_uri("http://127.0.0.1:5000")print("Tracking URI:", mlflow.get_tracking_uri())
+
+
+
+Step 7: Execute Program
+Open another terminal and run:
+python tracking_client.py
+
+
+Output:
+Tracking URI: http://127.0.0.1:5000
+
+
+Result: MLflow Tracking Server was launched successfully and the Tracking Client was configured.
+
+Q2. Search experiments and view the metadata associated with the Experiments that are on the server.
+Aim
+To search all experiments available on the MLflow Tracking Server and display their associated metadata.
+Step 1: Create Python File
+Create a file named search_experiments.py.
+Step 2: Write the Program
+import mlflowmlflow.set_tracking_uri("http://127.0.0.1:5000")client = mlflow.MlflowClient()experiments = client.search_experiments()for exp in experiments:    print("Experiment ID:", exp.experiment_id)    print("Experiment Name:", exp.name)    print("Artifact Location:", exp.artifact_location)    print("Lifecycle Stage:", exp.lifecycle_stage)    print("Tags:", exp.tags)    print("------------------------")
+
+
+
+Step 3: Execute Program
+python search_experiments.py
+
+
+Step 4: Observe Output
+The program displays:
+- Experiment ID
+- Experiment Name
+- Artifact Location
+- Lifecycle Stage
+- Experiment Tags
+Result: Successfully searched experiments and displayed their metadata from the MLflow Tracking Server.
+
+Q3. Display default experiment name and life cycle stage.
+Aim
+To retrieve and display the default experiment name and its lifecycle stage using MLflow.
+Step 1: Create Python File
+Create a file named default_experiment.py.
+Step 2: Write the Program
+import mlflowmlflow.set_tracking_uri("http://127.0.0.1:5000")client = mlflow.MlflowClient()experiment = client.get_experiment("0")print("Default Experiment Name:", experiment.name)print("Lifecycle Stage:", experiment.lifecycle_stage)
+
+
+
+Step 3: Execute Program
+python default_experiment.py
+
+
+Step 4: Observe Output
+Default Experiment Name: Default
+Lifecycle Stage: active
+
+
+Result: Successfully displayed the default experiment name and lifecycle stage.
+
+Q4. Create apples experiment with meaningful tags & Use search_experiments() to search on the project_name tag key.
+Aim
+To create an experiment named apples, assign meaningful tags, and search experiments using the project_name tag.
+Step 1: Create Python File
+Create a file named create_apples.py.
+Step 2: Write the Program
+import mlflowmlflow.set_tracking_uri("http://127.0.0.1:5000")client = mlflow.MlflowClient()mlflow.set_experiment("apples")experiment = client.get_experiment_by_name("apples")client.set_experiment_tag(    experiment.experiment_id,    "project_name",    "apple_sales")client.set_experiment_tag(    experiment.experiment_id,    "domain",    "agriculture")client.set_experiment_tag(    experiment.experiment_id,    "purpose",    "demand_prediction")print("Experiment Name:", experiment.name)print("Experiment ID:", experiment.experiment_id)results = client.search_experiments(    filter_string="tags.project_name = 'apple_sales'")
+
+
+
+Step 3: Execute Program
+python create_apples.py
+
+
+Step 4: Observe Output
+The program creates the apples experiment with meaningful tags:
+- project_name = apple_sales
+- domain = agriculture
+- purpose = demand_prediction
+It searches experiments matching the project_name tag.
+
+Result: Successfully created the apples experiment, assigned meaningful tags, and searched experiments using the project_name tag.
+
+Q5. Generates a synthetic dataset for predicting apple sales demand with seasonality and inflation.
+Aim
+To generate a synthetic dataset for predicting apple sales demand using seasonal variations and inflation.
+Step 1: Install Required Libraries
+pip install numpy pandas
+
+
+Step 2: Create Python File
+Create a file named generate_data.py.
+Step 3: Write the Program
+import numpy as npimport pandas as pdnp.random.seed(42)months = 60data = pd.DataFrame({    "month": np.arange(1, months + 1)})data["year"] = 2021 + (data["month"] - 1) // 12data["month_of_year"] = (    (data["month"] - 1) % 12 + 1)data["inflation"] = (    3 + data["month"] * 0.08)data["price"] = (    100 + data["inflation"] * 2)data["seasonality"] = np.sin(    2 * np.pi * data["month_of_year"] / 12)data["sales"] = (    500    + 100 * data["seasonality"]    + 15 * data["month"]    - 5 * data["inflation"]    + np.random.normal(0, 20, months)
+
+
+
+Step 4: Execute Program
+python generate_data.py
+
+
+Step 5: Observe Output
+The program displays the first five rows of the dataset and creates:
+
+apple_sales.csv
+
+Dataset features:
+- Month
+- Year
+- Month of year
+- Inflation
+- Price
+- Seasonality
+- Sales
+Result: Successfully generated a synthetic apple sales dataset incorporating seasonal variations and inflation.
+
+Q6. Using MLflow Tracking Train and log the model.
+Aim
+To train a Random Forest Regression model for predicting apple sales demand and log parameters, metrics, and model artifacts using MLflow Tracking.
+Step 1: Install Required Libraries
+pip install mlflow pandas numpy scikit-learn
+
+
+Step 2: Generate Dataset
+Ensure that Q5 is executed first and apple_sales.csv is available in the project folder.
+Step 3: Create Python File
+Create a file named train_model.py.
+Step 4: Write the Program
+import mlflowimport mlflow.sklearnimport pandas as pdfrom sklearn.ensemble import RandomForestRegressorfrom sklearn.metrics import mean_absolute_errorfrom sklearn.metrics import mean_squared_errorfrom sklearn.metrics import r2_scorefrom sklearn.model_selection import train_test_splitmlflow.set_tracking_uri("http://127.0.0.1:5000")mlflow.set_experiment("apples")data = pd.read_csv("apple_sales.csv")X = data[    ["month", "month_of_year", "inflation",     "price", "seasonality"]]y = data["sales"]X_train, X_test, y_train, y_test = train_test_split(    X, y, test_size=0.2, random_state=42)model = RandomForestRegressor(    n_estimators=100,    random_state=42)with mlflow.start_run():    mlflow.set_tag("project_name", "apple_sales")
+
+
+
+Step 5: Execute Program
+python train_model.py
+
+
+Step 6: View MLflow Results
+1. Open browser.
+2. Visit http://127.0.0.1:5000.
+3. Select the apples experiment.
+4. Open the latest run.
+5. View logged parameters.
+6. View metrics MAE, MSE and R2.
+7. View model artifacts.
+Step 7: Observe Output
+Model trained successfully!
+MAE: ...
+MSE: ...
+R2: ...
+
+
+Metric values will be calculated during execution.
+
+Result: Successfully trained a Random Forest Regression model and logged its parameters, evaluation metrics, and model artifacts using MLflow Tracking.
+
+Project Folder Structure
+
+MLflow_Project/
+│
+├── venv/
+├── apple_sales.csv
+├── tracking_client.py
+├── search_experiments.py
+├── default_experiment.py
+├── create_apples.py
+├── generate_data.py
+└── train_model.py
