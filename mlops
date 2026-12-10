@@ -1,0 +1,143 @@
+Assign1
+set A
+
+
+1. Create a Jenkins freestyle job to pull source code from a Git repository, build the project 
+using Maven, and archive the generated artifact.
+use git Repository: https://github.com/hkhcoder/vprofile-project.git
+branch: main
+Steps to include:
+● Create a new freestyle job.
+● Configure the Git repository in the "Source Code Management" section.
+● In the "Build" step, invoke the top-level Maven target (e.g., clean install).
+● Add a "Post-build Action" to archive the artifacts (e.g., target/*.war).
+
+Ans-
+Steps
+1. Open Jenkins → New Item
+2. Enter job name: VProfile-Maven-Build
+3. Select Freestyle Project → OK
+4. Source Code Management → Git
+   - Repository URL:
+     https://github.com/hkhcoder/vprofile-project.git
+   - Branch: */main
+5. Build Steps → Invoke top-level Maven targets
+   - Maven Version: Configured Maven
+   - Goals:
+     clean install
+6. Post-build Actions → Archive the artifacts
+   - Files to archive:
+     target/*.war
+7. Save → Build Now
+8. Check Console Output and Archived Artifacts.
+Result: Maven project builds successfully and WAR file is archived.
+
+
+
+
+2. Build a Jenkins freestyle project that automates the following tasks for a Maven project: 
+use git Repository: https://github.com/hkhcoder/vprofile-project.git
+branch: main
+● Pull the source code from the Git repository.
+● Build the project using Maven to generate a .war file.
+● Implement a strategy to version the .war file with the format projectname-build_idtime_stamp.war and store it in a separate versions directory.
+
+
+
+Steps
+1. New Item → VProfile-Versioning
+2. Freestyle Project → OK
+3. SCM → Git
+   - Repository: https://github.com/hkhcoder/vprofile-project.git
+   - Branch: */main
+4. Build Step → Execute Windows batch command (Windows Jenkins) किंवा Execute shell (Linux Jenkins).
+Windows Batch Script
+mvn clean package
+
+mkdir versions
+
+for %%F in (target\*.war) do (
+copy "%%F" "versions\vprofile-%BUILD_NUMBER%-%DATE:~-4%%DATE:~4,2%%DATE:~7,2%-%TIME:~0,2%%TIME:~3,2%%TIME:~6,2%.war"
+)
+
+
+Linux Shell Script
+mvn clean package
+
+mkdir -p versions
+
+cp target/*.war versions/vprofile-${BUILD_NUMBER}-$(date +%Y%m%d-%H%M%S).war
+
+
+5. Archive artifacts:
+   versions/*.war
+6. Save → Build Now
+Result: Versioned WAR file is stored in versions directory.
+
+Example:
+
+vprofile-15-20261210-190100.war
+
+
+
+3. Schedule above job to run periodically every 5 minutes. (i.e. Q2)
+Q3. Schedule Job to Run Every 5 Minutes
+Steps:
+1. Open Q2 Jenkins Job → Configure.
+2. Select Build Triggers.
+3. Enable Build periodically.
+4. Enter Schedule:
+H/5 * * * *
+
+
+5. Click Save.
+
+Result: Jenkins job runs periodically every 5 minutes.
+
+
+
+4. Edit above job to notify users via email whenever there is an unstable build. (i.e. Q2)
+
+
+Q4. Send Email Notification for Unstable Build
+Steps:
+1. Open Jenkins → Manage Jenkins → Configure System.
+2. Configure SMTP Server and Email settings.
+3. Install Email Extension Plugin if required.
+4. Open Q2 Job → Configure.
+5. Select Post-build Action → Editable Email Notification.
+6. Enter Recipient Email.
+7. Select Unstable Build trigger.
+8. Save the configuration.
+Result: Email notification is sent whenever the build becomes unstable.
+
+
+5. Build a Jenkins Freestyle Job that performs the following tasks:
+• Pull the latest source code from your own GitHub repository. 
+• Build a Docker image using the Dockerfile present in the repository. 
+• Run a Docker container from the built image. 
+• Push the Docker image to Docker Hub with appropriate tags (latest and build number)
+
+
+Steps:
+1. Open Jenkins → New Item.
+2. Enter Job Name: Docker-Build-Push.
+3. Select Freestyle Project → OK.
+4. Configure Git Repository with your GitHub repository URL.
+5. Select branch */main.
+6. Add Build Step → Execute Shell (Linux).
+Script:
+docker build -t ank itabhosale14/jenkins-docker-demo:latest .
+
+
+Correct command using username without spaces:
+docker build -t ank itabhosale14/jenkins-docker-demo:${BUILD_NUMBER} .
+
+
+Use your Docker Hub username (example: ankitabhosale14):
+docker build -t ank itabhosale14/jenkins-docker-demo:latest .
+docker tag ank itabhosale14/jenkins-docker-demo:latest ank itabhosale14/jenkins-docker-demo:${BUILD_NUMBER}
+docker login
+docker run -d --name demo-${BUILD_NUMBER} ank itabhosale14/jenkins-docker-demo:latest
+docker push ank itabhosale14/jenkins-docker-demo:latest
+docker push ank itabhosale14/jenkins-docker-demo:${BUILD_NUMBER}
