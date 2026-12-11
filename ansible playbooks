@@ -1,0 +1,180 @@
+Set A – Question 1: Launch Two Virtual Machines
+Aim: To launch two virtual machine instances with Debian and Red Hat family operating systems.
+
+Steps:
+1. Open VirtualBox or VMware.
+2. Click on New Virtual Machine.
+3. Create the first VM with Ubuntu (Debian family).
+4. Create the second VM with CentOS (Red Hat family).
+5. Allocate RAM and disk space to both VMs.
+6. Start both virtual machines.
+7. Note down their IP addresses using:
+ip addr
+
+
+8. Ensure SSH service is running on both VMs.
+
+Result: Two virtual machines (Ubuntu and CentOS) are successfully created.
+
+
+
+
+Set A – Question 2: Create Ansible Project Folder and Test Connection
+Aim: To configure Ansible control node and establish connection with two managed nodes.
+Step 1: Install Ansible on Control Node
+sudo apt update
+sudo apt install ansible -y
+
+
+Step 2: Create Project Folder
+mkdir ansible-project
+cd ansible-project
+
+
+Step 3: Create ansible.cfg file
+nano ansible.cfg
+
+
+Write:
+[defaults]
+inventory = inventory
+host_key_checking = False
+
+
+Save the file.
+Step 4: Create Inventory File
+nano inventory
+
+
+Write:
+[debian]
+debian1 ansible_host=192.168.1.10 ansible_user=ubuntu
+
+[redhat]
+redhat1 ansible_host=192.168.1.20 ansible_user=centos
+
+
+Note: Replace IP addresses and usernames with your actual VM details.
+Step 5: Establish SSH Connection
+ssh-keygen
+
+
+Copy SSH key to both VMs:
+ssh-copy-id ubuntu@192.168.1.10
+
+
+ssh-copy-id centos@192.168.1.20
+
+
+Step 6: Test Ansible Connection
+ansible all -m ping
+
+
+Expected Output:
+debian1 | SUCCESS => {
+    "ping": "pong"
+}
+
+redhat1 | SUCCESS => {
+    "ping": "pong"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Assignment 3: Deploying Configurations with Ansible Playbooks
+Set A – Question 3: Execute Ansible Ad-hoc Commands
+Aim: To execute different Ansible ad-hoc commands using various built-in modules.
+I. Install Apache2 on Debian System
+ansible debian -b -m apt -a "name=apache2 state=present"
+
+
+II. Install HTTPD on Red Hat System
+ansible redhat -b -m yum -a "name=httpd state=present"
+
+
+III. Use Copy Module
+Create a file on control node:
+echo "Welcome to Ansible" > test.txt
+
+
+Copy file to Debian node:
+ansible debian -b -m ansible.builtin.copy -a "src=test.txt dest=/tmp/test.txt"
+
+
+IV. Use File Module
+Create a directory on both nodes:
+ansible all -b -m ansible.builtin.file -a "path=/tmp/demo state=directory mode=0755"
+
+
+V. Copy Module – Second Use Case
+Create a file directly on managed nodes:
+ansible all -b -m copy -a "content='Hello Ansible' dest=/tmp/message.txt"
+
+
+VI. Use Service Module
+Start Apache service on Debian:
+ansible debian -b -m ansible.builtin.service -a "name=apache2 state=started enabled=yes"
+
+
+Start HTTPD service on Red Hat:
+ansible redhat -b -m ansible.builtin.service -a "name=httpd state=started enabled=yes"
+
+
+
+Set B – Ansible Built-in Modules
+VII. Use APT Module
+Install Git on Debian:
+ansible debian -b -m ansible.builtin.apt -a "name=git state=present update_cache=yes"
+
+
+VIII. Use YUM Module
+Install Git on Red Hat:
+ansible redhat -b -m ansible.builtin.yum -a "name=git state=present"
+
+
+IX. Use User Module
+Create a new user named student on both nodes:
+ansible all -b -m ansible.builtin.user -a "name=student state=present"
+
+
+X. Use Setup Module
+Display system information:
+ansible all -m ansible.builtin.setup
+
+
+Display only operating system details:
+ansible all -m ansible.builtin.setup -a "filter=ansible_distribution"
+
+
+
+Step 4: Verify All Commands
+Execute:
+ansible all -m ping
+
+
+Check Apache service:
+ansible debian -b -m command -a "systemctl status apache2"
+
+
+Check HTTPD service:
+ansible redhat -b -m command -a "systemctl status httpd"
+
+
+Expected Output:
+debian1 | SUCCESS
+redhat1 | SUCCESS
