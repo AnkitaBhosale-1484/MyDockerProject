@@ -1,0 +1,202 @@
+Assignment 4: Ansible Variable Management, Templating, and Roles
+Set A – Question 1: Launch Three Virtual Machines
+Aim: To launch three virtual machines using Debian family operating systems.
+
+Steps:
+1. Open VirtualBox or VMware.
+2. Create three new virtual machines.
+3. Install Ubuntu on all three VMs.
+4. Allocate RAM and disk space.
+5. Start all three VMs.
+6. Note down their IP addresses using:
+ip addr
+
+
+7. Ensure SSH service is running.
+
+
+
+
+Set A – Question 2: Create Ansible Project and Test Connection
+Aim: To configure Ansible control node and connect it with two managed nodes.
+Step 1: Install Ansible
+sudo apt update
+sudo apt install ansible -y
+
+
+Step 2: Create Project Folder
+mkdir ansible-project
+cd ansible-project
+
+
+Step 3: Create ansible.cfg
+nano ansible.cfg
+
+
+Write:
+[defaults]
+inventory = inventory
+host_key_checking = False
+
+
+Step 4: Create Inventory File
+nano inventory
+
+
+Write:
+[webservers]
+ubuntu1 ansible_host=192.168.1.10 ansible_user=ubuntu
+ubuntu2 ansible_host=192.168.1.20 ansible_user=ubuntu
+
+
+Replace IP addresses with actual VM IP addresses.
+Step 5: Test Connection
+ansible all -m ping
+
+
+Expected Output:
+ubuntu1 | SUCCESS => pong
+ubuntu2 | SUCCESS => pong
+
+
+
+
+Set A – Question 3: Create User Using Variables and Debug Module
+Aim: To create a user using variables and display username and comment using the debug module.
+Step 1: Create Playbook
+nano user.yml
+
+
+Step 2: Write YAML Code
+- name: Create user using variables
+  hosts: all
+  become: yes
+
+  vars:
+    username: student
+    comment: Ansible practical user
+
+  tasks:
+    - name: Create user
+      ansible.builtin.user:
+        name: "{{ username }}"
+        comment: "{{ comment }}"
+        state: present
+
+    - name: Display user details
+      ansible.builtin.debug:
+        msg: "User {{ username }} created with comment {{ comment }}"
+
+
+Step 3: Execute Playbook
+ansible-playbook user.yml
+
+
+Expected Output:
+User student created with comment Ansible practical user
+
+
+Set A – Question 4: Create host_vars Directory
+Aim: To define username and comment variables for a selected host.
+Step 1: Create Directory
+mkdir host_vars
+
+
+Step 2: Create Host Variable File
+nano host_vars/ubuntu1.yml
+
+
+Step 3: Add Variables
+username: rahul
+comment: Host specific user
+
+
+Step 4: Create Playbook
+nano hostuser.yml
+
+
+- name: Create host specific user
+  hosts: ubuntu1
+  become: yes
+
+  tasks:
+    - name: Create user
+      ansible.builtin.user:
+        name: "{{ username }}"
+        comment: "{{ comment }}"
+        state: present
+
+    - name: Display details
+      ansible.builtin.debug:
+        msg: "User {{ username }} - {{ comment }}"
+
+
+Step 5: Run Playbook
+ansible-playbook hostuser.yml
+
+
+Expected Output:
+User rahul - Host specific user
+
+
+
+
+
+
+
+Set A – Question 5: Create group_vars Directory
+Aim: To define username and comment variables for all hosts and a specific group.
+Step 1: Create Directory
+mkdir group_vars
+
+
+Step 2: Create all.yml
+nano group_vars/all.yml
+
+
+Write:
+username: student
+comment: Common user for all hosts
+
+
+Step 3: Create Group Variable File
+nano group_vars/webservers.yml
+
+
+Write:
+username: admin
+comment: Web server user
+
+
+Step 4: Create Playbook
+nano groupuser.yml
+
+
+Write:
+- name: Create group user
+  hosts: webservers
+  become: yes
+
+  tasks:
+    - name: Create user
+      ansible.builtin.user:
+        name: "{{ username }}"
+        comment: "{{ comment }}"
+        state: present
+
+    - name: Display details
+      ansible.builtin.debug:
+        msg: "Username: {{ username }}, Comment: {{ comment }}"
+
+
+Step 5: Execute Playbook
+ansible-playbook groupuser.yml
+
+
+Expected Output:
+Username: admin
+Comment: Web server user
+
+
+
+
