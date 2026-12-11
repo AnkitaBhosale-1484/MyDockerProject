@@ -1,0 +1,288 @@
+Set A: Deploy PostgreSQL Database with Adminer on Kubernetes
+Aim: To deploy PostgreSQL Database with Adminer on a Kubernetes cluster having one Master and one Worker node.
+Step 1: Create Kubernetes Cluster
+Create a file kind-config.yaml.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+- role: control-plane
+- role: worker
+
+
+Create cluster:
+kind create cluster --name assignment --config kind-config.yaml
+
+
+Step 2: Create PostgreSQL and Adminer YAML
+Create file set-a.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:16
+        env:
+        - name: POSTGRES_USER
+          value: admin
+        - name: POSTGRES_PASSWORD
+          value: admin123
+        - name: POSTGRES_DB
+          value: mydb
+        ports:
+        - containerPort: 5432
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector:
+    app: postgres
+  ports:
+  - port: 5432
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adminer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: adminer
+  template:
+    metadata:
+      labels:
+        app: adminer
+    spec:
+      containers:
+      - name: adminer
+        image: adminer
+        ports:
+        - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: adminer
+spec:
+  selector:
+    app: adminer
+  type: NodePort
+  ports:
+  - port: 8080
+    targetPort: 8080
+
+
+Step 3: Deploy Application
+kubectl apply -f set-a.yaml
+
+
+Step 4: Check Pods
+kubectl get pods
+
+
+Step 5: Check Services
+kubectl get services
+
+
+Step 6: Open Adminer
+kubectl port-forward service/adminer 8080:8080
+
+
+Browser मध्ये:
+
+http://localhost:8080
+
+Login details:
+Field	Value
+System	PostgreSQL
+Server	postgres
+Username	admin
+Password	admin123
+Database	mydb
+
+
+
+
+Set B: Deploy Two-Tier Application using PostgreSQL and Go API
+Aim: To deploy a two-tier application using PostgreSQL Database and Go API on Kubernetes.
+Step 1: Create Go API file
+Create main.go.
+package main
+
+import (
+    "fmt"
+    "net/http"
+)
+
+func main() {
+    http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+        fmt.Fprintln(w, "Go API is Running!")
+    })
+
+    http.ListenAndServe(":8080", nil)
+}
+
+
+Step 2: Create Dockerfile
+FROM golang:alpine
+WORKDIR /app
+COPY main.go .
+RUN go build -o app main.go
+EXPOSE 8080
+CMD ["./app"]
+
+
+Step 3: Build Docker Image
+docker build -t go-api:v1 .
+
+
+Step 4: Load Image into Kind
+kind load docker-image go-api:v1 --name assignment
+
+
+Step 5: Create Kubernetes Deployment
+Create go-deployment.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: go-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: go-api
+  template:
+    metadata:
+      labels:
+        app: go-api
+    spec:
+      containers:
+      - name: go-api
+        image: go-api:v1
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: go-api
+spec:
+  selector:
+    app: go-api
+  ports:
+  - port: 8080
+    targetPort: 8080
+  type: NodePort
+
+
+Step 6: Deploy
+kubectl apply -f go-deployment.yaml
+
+
+Step 7: Check Pods
+kubectl get pods
+
+
+Step 8: Test API
+kubectl port-forward service/go-api 8080:8080
+
+
+Browser:
+
+http://localhost:8080
+
+Output:
+Go API is Running!
+
+
+
+
+
+
+
+
+Set C: Develop Three-Tier Application using PostgreSQL, Go API and Frontend
+Aim: To develop and deploy a three-tier application using PostgreSQL, Go API and HTML frontend on Kubernetes.
+Step 1: Create Frontend
+Create index.html.
+<html>
+<body>
+<h2>My Three Tier Application</h2>
+<button onclick="getData()">Get Data</button>
+<p id="result"></p>
+
+<script>
+function getData() {
+ fetch('/api')
+ .then(res => res.text())
+ .then(data => {
+ document.getElementById('result').innerHTML = data;
+ });
+}
+</script>
+</body>
+</html>
+
+
+Step 2: Create Go API
+Create main.go.
+package main
+
+import (
+    "fmt"
+    "net/http"
+)
+
+func main() {
+    http.HandleFunc("/api", func(w http.ResponseWriter, r *http.Request) {
+        fmt.Fprintln(w, "Data from Go API")
+    })
+
+    http.ListenAndServe(":8080", nil)
+}
+
+
+Step 3: Create Dockerfile
+FROM golang:alpine
+WORKDIR /app
+COPY main.go .
+RUN go build -o app main.go
+CMD ["./app"]
+
+
+Step 4: Deploy PostgreSQL
+kubectl create deployment postgres --image=postgres:16
+
+
+Step 5: Deploy Go API
+docker build -t go-api:v1 .
+kind load docker-image go-api:v1 --name assignment
+kubectl create deployment go-api --image=go-api:v1
+
+
+Step 6: Deploy Frontend
+Frontend साठी Nginx वापरून HTML file serve करा.
+Step 7: Check Deployment
+kubectl get pods
+kubectl get services
+
+
+Step 8: Test Application
+Browser मध्ये frontend open करून Get Data button click करा.
+
+Expected output:
+Data from Go API
