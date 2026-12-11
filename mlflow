@@ -28,6 +28,40 @@ Open browser and visit:
 http://127.0.0.1:5000
 Step 6: Configure MLflow Tracking Client
 Create a Python file named tracking_client.py.
+
+import mlflow
+from mlflow.tracking import MlflowClient
+
+# Configure MLflow Tracking URI
+mlflow.set_tracking_uri("http://127.0.0.1:5000")
+
+# Create MLflow Client
+client = MlflowClient(
+    tracking_uri="http://127.0.0.1:5000"
+)
+
+print("Tracking URI:", mlflow.get_tracking_uri())
+
+# Search Experiments
+experiments = client.search_experiments()
+
+print("\nExperiments on MLflow Server:")
+
+for exp in experiments:
+    print("Experiment ID:", exp.experiment_id)
+    print("Experiment Name:", exp.name)
+    print("Artifact Location:", exp.artifact_location)
+    print("Lifecycle Stage:", exp.lifecycle_stage)
+    print("Tags:", exp.tags)
+    print("-" * 40)
+
+# Display Default Experiment
+default_exp = client.get_experiment("0")
+
+print("\nDefault Experiment")
+print("Name:", default_exp.name)
+print("Lifecycle Stage:", default_exp.lifecycle_stage)
+
 import mlflowmlflow.set_tracking_uri("http://127.0.0.1:5000")print("Tracking URI:", mlflow.get_tracking_uri())
 
 
@@ -49,7 +83,27 @@ To search all experiments available on the MLflow Tracking Server and display th
 Step 1: Create Python File
 Create a file named search_experiments.py.
 Step 2: Write the Program
-import mlflowmlflow.set_tracking_uri("http://127.0.0.1:5000")client = mlflow.MlflowClient()experiments = client.search_experiments()for exp in experiments:    print("Experiment ID:", exp.experiment_id)    print("Experiment Name:", exp.name)    print("Artifact Location:", exp.artifact_location)    print("Lifecycle Stage:", exp.lifecycle_stage)    print("Tags:", exp.tags)    print("------------------------")
+
+import mlflow
+from mlflow.tracking import MlflowClient
+
+# Configure MLflow Tracking URI
+mlflow.set_tracking_uri("http://127.0.0.1:5000")
+
+client = MlflowClient()
+
+# Search Experiments
+experiments = client.search_experiments()
+
+print("Experiments available on MLflow Server:\n")
+
+for exp in experiments:
+    print("Experiment ID:", exp.experiment_id)
+    print("Experiment Name:", exp.name)
+    print("Artifact Location:", exp.artifact_location)
+    print("Lifecycle Stage:", exp.lifecycle_stage)
+    print("Tags:", exp.tags)
+    print("-" * 40)
 
 
 
@@ -72,7 +126,25 @@ To retrieve and display the default experiment name and its lifecycle stage usin
 Step 1: Create Python File
 Create a file named default_experiment.py.
 Step 2: Write the Program
-import mlflowmlflow.set_tracking_uri("http://127.0.0.1:5000")client = mlflow.MlflowClient()experiment = client.get_experiment("0")print("Default Experiment Name:", experiment.name)print("Lifecycle Stage:", experiment.lifecycle_stage)
+
+import mlflow
+from mlflow.tracking import MlflowClient
+
+# Configure Tracking URI
+mlflow.set_tracking_uri("http://127.0.0.1:5000")
+
+client = MlflowClient()
+
+# Get Default Experiment
+experiment = client.get_experiment("0")
+
+# Display Information
+print("Default Experiment Details")
+print("Experiment ID:", experiment.experiment_id)
+print("Experiment Name:", experiment.name)
+print("Lifecycle Stage:", experiment.lifecycle_stage)
+print("Artifact Location:", experiment.artifact_location)
+print("Tags:", experiment.tags)
 
 
 
@@ -92,8 +164,37 @@ Aim
 To create an experiment named apples, assign meaningful tags, and search experiments using the project_name tag.
 Step 1: Create Python File
 Create a file named create_apples.py.
+
+
+import mlflow
+from mlflow.tracking import MlflowClient
+
+# Configure MLflow Tracking URI
+mlflow.set_tracking_uri("http://127.0.0.1:5000")
+
+client = MlflowClient()
+
+# Create Apples Experiment with Tags
+experiment_id = client.create_experiment(
+    name="apples",
+    tags={
+        "project_name": "apple_sales_demand",
+        "dataset": "synthetic",
+        "purpose": "sales_prediction",
+        "algorithm": "RandomForest"
+    }
+)
+
+print("Apples Experiment Created Successfully!")
+print("Experiment ID:", experiment_id)
+
+# Get Experiment Details
+experiment = client.get_experiment(experiment_id)
+
+print("Experiment Name:", experiment.name)
+print("Lifecycle Stage:", experiment.lifecycle_stage)
+print("Tags:", experiment.tags)
 Step 2: Write the Program
-import mlflowmlflow.set_tracking_uri("http://127.0.0.1:5000")client = mlflow.MlflowClient()mlflow.set_experiment("apples")experiment = client.get_experiment_by_name("apples")client.set_experiment_tag(    experiment.experiment_id,    "project_name",    "apple_sales")client.set_experiment_tag(    experiment.experiment_id,    "domain",    "agriculture")client.set_experiment_tag(    experiment.experiment_id,    "purpose",    "demand_prediction")print("Experiment Name:", experiment.name)print("Experiment ID:", experiment.experiment_id)results = client.search_experiments(    filter_string="tags.project_name = 'apple_sales'")
 
 
 
@@ -120,7 +221,61 @@ pip install numpy pandas
 Step 2: Create Python File
 Create a file named generate_data.py.
 Step 3: Write the Program
-import numpy as npimport pandas as pdnp.random.seed(42)months = 60data = pd.DataFrame({    "month": np.arange(1, months + 1)})data["year"] = 2021 + (data["month"] - 1) // 12data["month_of_year"] = (    (data["month"] - 1) % 12 + 1)data["inflation"] = (    3 + data["month"] * 0.08)data["price"] = (    100 + data["inflation"] * 2)data["seasonality"] = np.sin(    2 * np.pi * data["month_of_year"] / 12)data["sales"] = (    500    + 100 * data["seasonality"]    + 15 * data["month"]    - 5 * data["inflation"]    + np.random.normal(0, 20, months)
+
+
+import numpy as np
+import pandas as pd
+
+# Set random seed
+np.random.seed(42)
+
+# Generate 1000 days of data
+n = 1000
+
+dates = pd.date_range(
+    start="2023-01-01",
+    periods=n,
+    freq="D"
+)
+
+# Extract month
+month = dates.month
+
+# Seasonal demand variation
+seasonality = 100 + 30 * np.sin(
+    2 * np.pi * month / 12
+)
+
+# Generate inflation
+inflation = np.linspace(0, 0.12, n)
+
+# Calculate price considering inflation
+price = 100 * (1 + inflation)
+
+# Random noise
+noise = np.random.normal(0, 8, n)
+
+# Calculate sales demand
+demand = seasonality - 0.3 * inflation * 100 + noise
+
+# Create DataFrame
+df = pd.DataFrame({
+    "date": dates,
+    "month": month,
+    "inflation": inflation,
+    "price": price,
+    "seasonality": seasonality,
+    "sales_demand": demand
+})
+
+# Save dataset
+df.to_csv("apple_sales.csv", index=False)
+
+# Display results
+print("Synthetic Apple Sales Dataset Generated!")
+print(df.head())
+print("\nDataset Shape:", df.shape)
+print("\nCSV file saved successfully!")
 
 
 
@@ -155,7 +310,75 @@ Ensure that Q5 is executed first and apple_sales.csv is available in the project
 Step 3: Create Python File
 Create a file named train_model.py.
 Step 4: Write the Program
-import mlflowimport mlflow.sklearnimport pandas as pdfrom sklearn.ensemble import RandomForestRegressorfrom sklearn.metrics import mean_absolute_errorfrom sklearn.metrics import mean_squared_errorfrom sklearn.metrics import r2_scorefrom sklearn.model_selection import train_test_splitmlflow.set_tracking_uri("http://127.0.0.1:5000")mlflow.set_experiment("apples")data = pd.read_csv("apple_sales.csv")X = data[    ["month", "month_of_year", "inflation",     "price", "seasonality"]]y = data["sales"]X_train, X_test, y_train, y_test = train_test_split(    X, y, test_size=0.2, random_state=42)model = RandomForestRegressor(    n_estimators=100,    random_state=42)with mlflow.start_run():    mlflow.set_tag("project_name", "apple_sales")
+
+
+import mlflow
+import mlflow.sklearn
+import pandas as pd
+import numpy as np
+
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
+
+# Configure MLflow
+mlflow.set_tracking_uri("http://127.0.0.1:5000")
+mlflow.set_experiment("apples")
+
+# Load Dataset
+df = pd.read_csv("apple_sales.csv")
+
+# Features and Target
+X = df[["month", "inflation", "price", "seasonality"]]
+y = df["sales_demand"]
+
+# Split Data
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Start MLflow Run
+with mlflow.start_run(run_name="Apple_Sales_RF"):
+
+    # Train Model
+    model = RandomForestRegressor(
+        n_estimators=100,
+        max_depth=8,
+        random_state=42
+    )
+
+    model.fit(X_train, y_train)
+
+    # Prediction
+    predictions = model.predict(X_test)
+
+    # Evaluation
+    rmse = np.sqrt(mean_squared_error(y_test, predictions))
+    mae = mean_absolute_error(y_test, predictions)
+    r2 = r2_score(y_test, predictions)
+
+    # Log Parameters
+    mlflow.log_param("model", "RandomForestRegressor")
+    mlflow.log_param("n_estimators", 100)
+    mlflow.log_param("max_depth", 8)
+
+    # Log Metrics
+    mlflow.log_metric("RMSE", rmse)
+    mlflow.log_metric("MAE", mae)
+    mlflow.log_metric("R2", r2)
+
+    # Log Model
+    mlflow.sklearn.log_model(
+        model,
+        name="apple_sales_model"
+    )
+
+    print("Model Training Completed!")
+    print("RMSE:", rmse)
+    print("MAE:", mae)
+    print("R2 Score:", r2)
+
+print("Model logged successfully in MLflow!")
 
 
 
